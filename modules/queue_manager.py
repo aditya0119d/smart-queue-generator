@@ -71,6 +71,10 @@ def call_next():
 
     with get_connection() as connection:
 
+        connection.execute(
+            "SELECT pg_advisory_xact_lock(hashtext('smart_queue_call_next'))"
+        )
+
         # Do not call another token while one is being served.
         current = connection.execute(
             """
