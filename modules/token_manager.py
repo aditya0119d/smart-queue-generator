@@ -1,4 +1,5 @@
 from database.connection import get_connection
+from modules.queue_manager import estimate_wait_seconds
 
 
 def generate_token(category="General"):
@@ -47,6 +48,50 @@ def generate_token(category="General"):
                 "generated",
                 f"Token generated for {category}"
             )
+        )
+
+        queue_info = connection.execute(
+            """
+            SELECT
+                COUNT(*) FILTER (
+                    WHERE status = 'waiting'
+                      AND created_at >= CURRENT_DATE
+                      AND id <= %s
+                ) AS queue_position,
+                COALESCE(
+                    BOOL_OR(
+                        status = 'serving'
+                        AND created_at >= CURRENT_DATE
+                    ),
+                    FALSE
+                ) AS has_current,
+                COALESCE(
+                    AVG(EXTRACT(EPOCH FROM (completed_at - called_at)))
+                        FILTER (
+                            WHERE status = 'served'
+                              AND called_at IS NOT NULL
+                              AND completed_at IS NOT NULL
+                              AND created_at >= CURRENT_DATE
+                        ),
+                    AVG(EXTRACT(EPOCH FROM (completed_at - called_at)))
+                        FILTER (
+                            WHERE status = 'served'
+                              AND called_at IS NOT NULL
+                              AND completed_at IS NOT NULL
+                        )
+                ) AS average_service_seconds
+            FROM tokens
+            WHERE created_at >= CURRENT_DATE - INTERVAL '30 days'
+              AND created_at < CURRENT_DATE + INTERVAL '1 day'
+            """,
+            (token["id"],)
+        ).fetchone()
+
+        token["queue_position"] = queue_info["queue_position"]
+        token["estimated_wait_seconds"] = estimate_wait_seconds(
+            token["queue_position"],
+            queue_info["has_current"],
+            queue_info["average_service_seconds"],
         )
 
         return token

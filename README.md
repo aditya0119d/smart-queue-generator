@@ -7,7 +7,9 @@ public queue displays, service history, analytics, and CSV exports.
 ## Features
 
 - Generate categorized daily tokens
-- Show estimated queue position on customer tickets and operator dashboard
+- Show estimated queue position and wait time on customer tickets, operator
+  dashboard, and public display. Time estimates use today's service average,
+  falling back to the last 30 days; they remain unavailable until service data exists.
 - Call the next waiting customer
 - Mark tokens served, skipped, or cancelled
 - View the currently serving token and upcoming queue
@@ -15,6 +17,7 @@ public queue displays, service history, analytics, and CSV exports.
 - Date-filtered, day-grouped service history
 - Daily, category, and hourly analytics
 - Average service-time tracking
+- Reuse PostgreSQL connections and batch queue/analytics polling queries
 - CSV export
 - `/health` endpoint reports database connectivity
 

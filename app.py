@@ -10,19 +10,8 @@ import psycopg
 from database.connection import get_connection
 from database.models import initialize_database
 from database.operations import get_all_tokens, get_waiting_tokens
-from modules.analytics import (
-    get_average_service_time,
-    get_category_analytics,
-    get_daily_analytics,
-    get_hourly_analytics,
-)
-from modules.queue_manager import (
-    call_next,
-    get_current_token,
-    get_next_tokens,
-    get_queue_position,
-    get_waiting_queue,
-)
+from modules.analytics import get_analytics_snapshot
+from modules.queue_manager import call_next, get_queue_snapshot
 from modules.service_manager import (
     cancel_token,
     get_service_history,
@@ -111,16 +100,7 @@ def health():
 
 @app.route("/api/status")
 def api_status():
-    waiting = get_waiting_queue()
-    return jsonify({
-        "daily": get_daily_analytics(),
-        "waiting": [
-            {**token, "queue_position": position}
-            for position, token in enumerate(waiting, start=1)
-        ],
-        "current": get_current_token(),
-        "next": get_next_tokens(5),
-    })
+    return jsonify(get_queue_snapshot())
 
 
 @app.route("/api/tokens", methods=["POST"])
@@ -128,7 +108,6 @@ def api_generate_token():
     payload = request.get_json(silent=True) or request.form
     category = str(payload.get("category", "General")).strip()
     token = generate_token(category)
-    token["queue_position"] = get_queue_position(token["id"]) or 1
     return jsonify(token), 201
 
 
@@ -197,12 +176,7 @@ def api_history():
 
 @app.route("/api/analytics")
 def api_analytics():
-    return jsonify({
-        "daily": get_daily_analytics(),
-        "categories": get_category_analytics(),
-        "average_service_seconds": get_average_service_time(),
-        "hourly": get_hourly_analytics(),
-    })
+    return jsonify(get_analytics_snapshot())
 
 
 @app.route("/api/export/tokens")

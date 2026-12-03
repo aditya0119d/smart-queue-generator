@@ -21,3 +21,17 @@ function escapeHtml(value) {
     element.textContent = value == null ? "" : String(value);
     return element.innerHTML;
 }
+
+function formatWaitTime(seconds) {
+    if (seconds == null) return "unavailable until service-time data is collected";
+    if (seconds < 60) return "less than 1 min";
+
+    const minutes = Math.ceil(seconds / 60);
+    if (minutes < 60) return `about ${minutes} min`;
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return remainingMinutes
+        ? `about ${hours} hr ${remainingMinutes} min`
+        : `about ${hours} hr`;
+}

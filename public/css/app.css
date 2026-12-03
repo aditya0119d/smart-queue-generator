@@ -100,6 +100,7 @@ select {
 .now-serving span { font-size: 24px; opacity: .8; }
 .now-serving strong { font-size: 110px; }
 .display-row strong { color: var(--blue); font-size: 22px; }
+.display-row small, .list-row small { color: var(--muted); font-size: 12px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 14px; border-bottom: 1px solid var(--border); text-align: left; }

@@ -47,11 +47,14 @@ class AppRouteTests(unittest.TestCase):
         )
 
     def test_token_response_contains_estimated_queue_position(self):
-        token = {"id": 41, "token_label": "T-041", "category": "General"}
-        with (
-            patch.object(app_module, "generate_token", return_value=token),
-            patch.object(app_module, "get_queue_position", return_value=3),
-        ):
+        token = {
+            "id": 41,
+            "token_label": "T-041",
+            "category": "General",
+            "queue_position": 3,
+            "estimated_wait_seconds": 240,
+        }
+        with patch.object(app_module, "generate_token", return_value=token):
             response = self.client.post(
                 "/api/tokens",
                 json={"category": "General"},
@@ -59,24 +62,23 @@ class AppRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["queue_position"], 3)
+        self.assertEqual(response.get_json()["estimated_wait_seconds"], 240)
 
-    def test_waiting_status_includes_each_queue_position(self):
-        waiting = [
-            {"id": 21, "token_label": "T-021"},
-            {"id": 22, "token_label": "T-022"},
-        ]
-        with (
-            patch.object(app_module, "get_daily_analytics", return_value={}),
-            patch.object(app_module, "get_waiting_queue", return_value=waiting),
-            patch.object(app_module, "get_current_token", return_value=None),
-            patch.object(app_module, "get_next_tokens", return_value=[]),
-        ):
+    def test_status_uses_queue_snapshot(self):
+        snapshot = {
+            "daily": {},
+            "waiting": [{"queue_position": 1, "estimated_wait_seconds": 240}],
+            "current": None,
+            "next": [],
+            "average_service_seconds": 240.0,
+        }
+        with patch.object(
+            app_module, "get_queue_snapshot", return_value=snapshot
+        ) as get_snapshot:
             response = self.client.get("/api/status")
 
-        self.assertEqual(
-            [token["queue_position"] for token in response.get_json()["waiting"]],
-            [1, 2],
-        )
+        self.assertEqual(response.get_json(), snapshot)
+        get_snapshot.assert_called_once_with()
 
     def test_history_filters_by_requested_date(self):
         with patch.object(

@@ -29,6 +29,7 @@
         <strong id="token-label"></strong>
         <p id="ticket-category"></p>
         <p id="queue-position"></p>
+        <p id="estimated-wait"></p>
     </article>
 </section>
 {% endblock %}
@@ -52,6 +53,8 @@ document.getElementById("token-form").addEventListener("submit", async (event) =
     document.getElementById("ticket-category").textContent = token.category;
     document.getElementById("queue-position").textContent =
         `You are #${token.queue_position} in line (estimated, not guaranteed wait)`;
+    document.getElementById("estimated-wait").textContent =
+        `Estimated wait: ${formatWaitTime(token.estimated_wait_seconds)}. Actual wait may vary.`;
 });
 </script>
 {% endblock %}

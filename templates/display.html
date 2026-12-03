@@ -27,7 +27,7 @@ async function refreshDisplay() {
     document.getElementById("display-next").innerHTML =
         status.next.length
             ? status.next.map((token) =>
-                `<div class="display-row"><strong>${token.token_label}</strong><span>${token.category}</span></div>`
+                `<div class="display-row"><strong>${escapeHtml(token.token_label)}</strong><span>${escapeHtml(token.category)}<br><small>Estimated wait: ${escapeHtml(formatWaitTime(token.estimated_wait_seconds))}</small></span></div>`
               ).join("")
             : '<p class="muted">No waiting tokens</p>';
 }
