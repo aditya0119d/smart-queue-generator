@@ -57,6 +57,13 @@ body {
     box-shadow: 0 8px 24px rgba(16, 42, 67, .06);
 }
 .form { display: grid; gap: 12px; }
+.form-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.form-inline input {
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; color: var(--text); font: inherit;
+}
+.history-filter { margin-bottom: 20px; }
+.history-day { margin-bottom: 20px; }
 select {
     width: 100%; border: 1px solid var(--border); border-radius: 10px;
     padding: 13px; background: white; color: var(--text);

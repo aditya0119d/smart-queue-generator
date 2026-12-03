@@ -15,3 +15,9 @@ function formatDate(value) {
         ? String(value)
         : date.toLocaleString();
 }
+
+function escapeHtml(value) {
+    const element = document.createElement("span");
+    element.textContent = value == null ? "" : String(value);
+    return element.innerHTML;
+}

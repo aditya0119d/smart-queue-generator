@@ -35,7 +35,6 @@
 {% block scripts %}
 <script>
 document.getElementById("token-form").addEventListener("submit", async (event) => {
-    event.preventEventDefault?.();
     event.preventDefault();
     const category = document.getElementById("category").value;
     const response = await fetch("/api/tokens", {
@@ -51,10 +50,8 @@ document.getElementById("token-form").addEventListener("submit", async (event) =
     document.getElementById("ticket").hidden = false;
     document.getElementById("token-label").textContent = token.token_label;
     document.getElementById("ticket-category").textContent = token.category;
-    const status = await fetch("/api/status").then((result) => result.json());
-    const position = status.waiting.filter((item) => item.id <= token.id).length;
     document.getElementById("queue-position").textContent =
-        `Queue position: ${position || 1}`;
+        `You are #${token.queue_position} in line (estimated, not guaranteed wait)`;
 });
 </script>
 {% endblock %}

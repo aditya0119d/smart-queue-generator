@@ -64,12 +64,12 @@ def cancel_token(token_id):
     return update_token_status(token_id, "cancelled")
 
 
-def get_service_history():
+def get_service_history(selected_date=None):
 
     with get_connection() as connection:
 
         return connection.execute(
-            """
+            f"""
             SELECT
                 service_history.*,
                 tokens.token_label,
@@ -77,6 +77,8 @@ def get_service_history():
             FROM service_history
             LEFT JOIN tokens
                 ON service_history.token_id = tokens.id
+            {"WHERE service_history.action_time::date = %s" if selected_date else ""}
             ORDER BY service_history.action_time DESC
-            """
+            """,
+            (selected_date,) if selected_date else ()
         ).fetchall()

@@ -5,29 +5,61 @@
     <div><p class="eyebrow">Audit trail</p><h1>Queue history</h1></div>
     <a class="button" href="/api/export/tokens">Export CSV</a>
 </section>
-<section class="card table-card">
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>Time</th><th>Token</th><th>Category</th><th>Action</th><th>Description</th></tr></thead>
-            <tbody id="history-body"></tbody>
-        </table>
-    </div>
+<section class="card history-filter">
+    <form id="history-filter" class="form-inline">
+        <label for="history-date">Show activity for</label>
+        <input id="history-date" type="date" value="{{ today }}" required>
+        <button class="button primary" type="submit">Show history</button>
+    </form>
 </section>
+<div id="history-groups"></div>
 {% endblock %}
 {% block scripts %}
 <script>
-async function loadHistory() {
-    const history = await fetch("/api/history").then((result) => result.json());
-    document.getElementById("history-body").innerHTML = history.length
-        ? history.map((item) => `<tr>
-            <td>${formatDate(item.action_time)}</td>
-            <td>${item.token_label || "-"}</td>
-            <td>${item.category || "-"}</td>
-            <td><span class="badge">${item.action}</span></td>
-            <td>${item.description || ""}</td>
-          </tr>`).join("")
-        : '<tr><td colspan="5" class="muted">No history available.</td></tr>';
+function formatDay(value) {
+    const date = new Date(`${value}T12:00:00`);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
 }
+
+async function loadHistory(event) {
+    if (event) event.preventDefault();
+    const selectedDate = document.getElementById("history-date").value;
+    const response = await fetch(`/api/history?date=${encodeURIComponent(selectedDate)}`);
+    const result = await response.json();
+    if (!response.ok) {
+        showError(result.error || "Could not load queue history");
+        return;
+    }
+
+    const groups = new Map();
+    result.history.forEach((item) => {
+        const day = item.action_time.slice(0, 10);
+        if (!groups.has(day)) groups.set(day, []);
+        groups.get(day).push(item);
+    });
+
+    document.getElementById("history-groups").innerHTML = groups.size
+        ? Array.from(groups.entries()).map(([day, items]) => `
+            <section class="card table-card history-day">
+                <h2>${escapeHtml(formatDay(day))}</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Time</th><th>Token</th><th>Category</th><th>Action</th><th>Description</th></tr></thead>
+                        <tbody>${items.map((item) => `<tr>
+                            <td>${escapeHtml(formatDate(item.action_time))}</td>
+                            <td>${escapeHtml(item.token_label || "-")}</td>
+                            <td>${escapeHtml(item.category || "-")}</td>
+                            <td><span class="badge">${escapeHtml(item.action)}</span></td>
+                            <td>${escapeHtml(item.description || "")}</td>
+                        </tr>`).join("")}</tbody>
+                    </table>
+                </div>
+            </section>
+          `).join("")
+        : '<section class="card"><p class="muted">No history for this day.</p></section>';
+}
+
+document.getElementById("history-filter").addEventListener("submit", loadHistory);
 loadHistory();
 </script>
 {% endblock %}

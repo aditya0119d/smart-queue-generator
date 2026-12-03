@@ -1,10 +1,13 @@
 import csv
 import io
 import os
+from datetime import date, datetime, timedelta, timezone
 
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 from dotenv import load_dotenv
+import psycopg
 
+from database.connection import get_connection
 from database.models import initialize_database
 from database.operations import get_all_tokens, get_waiting_tokens
 from modules.analytics import (
@@ -17,6 +20,7 @@ from modules.queue_manager import (
     call_next,
     get_current_token,
     get_next_tokens,
+    get_queue_position,
     get_waiting_queue,
 )
 from modules.service_manager import (
@@ -44,6 +48,11 @@ def ensure_database():
     if not _database_ready:
         initialize_database()
         _database_ready = True
+
+
+def local_today():
+    india_timezone = timezone(timedelta(hours=5, minutes=30))
+    return datetime.now(india_timezone).date()
 
 
 @app.before_request
@@ -80,7 +89,7 @@ def public_display():
 
 @app.route("/history")
 def history_page():
-    return render_template("history.html")
+    return render_template("history.html", today=local_today().isoformat())
 
 
 @app.route("/analytics")
@@ -90,21 +99,25 @@ def analytics_page():
 
 @app.route("/health")
 def health():
-    result = {
-        "status": "healthy",
-        "application": "Smart Queue & Token Generator",
-        "version": "1.0.0",
-    }
-    database_url = os.getenv("DATABASE_URL")
-    result["database_configured"] = bool(database_url)
-    return jsonify(result)
+    try:
+        with get_connection() as connection:
+            connection.execute("SELECT 1")
+    except (ValueError, psycopg.Error):
+        app.logger.exception("Health check could not connect to the database.")
+        return jsonify({"status": "error", "db": "disconnected"}), 503
+
+    return jsonify({"status": "ok", "db": "connected"})
 
 
 @app.route("/api/status")
 def api_status():
+    waiting = get_waiting_queue()
     return jsonify({
         "daily": get_daily_analytics(),
-        "waiting": get_waiting_queue(),
+        "waiting": [
+            {**token, "queue_position": position}
+            for position, token in enumerate(waiting, start=1)
+        ],
         "current": get_current_token(),
         "next": get_next_tokens(5),
     })
@@ -115,6 +128,7 @@ def api_generate_token():
     payload = request.get_json(silent=True) or request.form
     category = str(payload.get("category", "General")).strip()
     token = generate_token(category)
+    token["queue_position"] = get_queue_position(token["id"]) or 1
     return jsonify(token), 201
 
 
@@ -166,7 +180,19 @@ def api_cancel_token(token_id):
 
 @app.route("/api/history")
 def api_history():
-    return jsonify(get_service_history())
+    selected_date = request.args.get("date")
+    if selected_date:
+        try:
+            selected_date = date.fromisoformat(selected_date)
+        except ValueError:
+            return jsonify({"error": "Date must use YYYY-MM-DD format."}), 400
+    else:
+        selected_date = local_today()
+
+    return jsonify({
+        "date": selected_date.isoformat(),
+        "history": get_service_history(selected_date),
+    })
 
 
 @app.route("/api/analytics")

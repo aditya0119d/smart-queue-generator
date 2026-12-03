@@ -48,7 +48,7 @@ async function refreshOperator() {
     document.getElementById("waiting-list").innerHTML =
         status.waiting.length
             ? status.waiting.map((token) =>
-                `<div class="list-row"><strong>${token.token_label}</strong><span>${token.category}</span></div>`
+                `<div class="list-row"><strong>${escapeHtml(token.token_label)}</strong><span>#${token.queue_position} in line | ${escapeHtml(token.category)}</span></div>`
               ).join("")
             : '<p class="muted">The queue is empty.</p>';
 }
