@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Public Display - Smart Queue{% endblock %}
+{% block content %}
+<section class="display-header">
+    <p class="eyebrow">Live queue</p>
+    <h1>Now serving</h1>
+</section>
+<section class="display-grid">
+    <article class="now-serving">
+        <span id="display-category">No active token</span>
+        <strong id="display-token">--</strong>
+    </article>
+    <article class="card upcoming">
+        <h2>Next in line</h2>
+        <div id="display-next"></div>
+    </article>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function refreshDisplay() {
+    const status = await fetch("/api/status").then((result) => result.json());
+    document.getElementById("display-token").textContent =
+        status.current ? status.current.token_label : "--";
+    document.getElementById("display-category").textContent =
+        status.current ? status.current.category : "No active token";
+    document.getElementById("display-next").innerHTML =
+        status.next.length
+            ? status.next.map((token) =>
+                `<div class="display-row"><strong>${token.token_label}</strong><span>${token.category}</span></div>`
+              ).join("")
+            : '<p class="muted">No waiting tokens</p>';
+}
+refreshDisplay();
+setInterval(refreshDisplay, 3000);
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Get Token - Smart Queue{% endblock %}
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Customer kiosk</p>
+        <h1>Join the queue</h1>
+        <p>Select a service category and generate your token.</p>
+    </div>
+</section>
+
+<section class="grid two-column">
+    <article class="card">
+        <h2>New token</h2>
+        <form id="token-form" class="form">
+            <label for="category">Service category</label>
+            <select id="category" name="category">
+                <option>General</option>
+                <option>Accounts</option>
+                <option>Appointments</option>
+                <option>Billing</option>
+                <option>Support</option>
+            </select>
+            <button class="button primary" type="submit">Generate token</button>
+        </form>
+    </article>
+    <article class="card token-ticket" id="ticket" hidden>
+        <p>Your token</p>
+        <strong id="token-label"></strong>
+        <p id="ticket-category"></p>
+        <p id="queue-position"></p>
+    </article>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("token-form").addEventListener("submit", async (event) => {
+    event.preventEventDefault?.();
+    event.preventDefault();
+    const category = document.getElementById("category").value;
+    const response = await fetch("/api/tokens", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({category})
+    });
+    const token = await response.json();
+    if (!response.ok) {
+        showError(token.error || "Could not generate token");
+        return;
+    }
+    document.getElementById("ticket").hidden = false;
+    document.getElementById("token-label").textContent = token.token_label;
+    document.getElementById("ticket-category").textContent = token.category;
+    const status = await fetch("/api/status").then((result) => result.json());
+    const position = status.waiting.filter((item) => item.id <= token.id).length;
+    document.getElementById("queue-position").textContent =
+        `Queue position: ${position || 1}`;
+});
+</script>
+{% endblock %}

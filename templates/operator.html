@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Operator - Smart Queue{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">Service desk</p><h1>Operator dashboard</h1></div>
+    <button class="button primary" id="call-next">Call next</button>
+</section>
+
+<section class="grid stats" id="stats"></section>
+<section class="grid operator-layout">
+    <article class="card current-card">
+        <p class="eyebrow">Now serving</p>
+        <strong id="current-token">--</strong>
+        <p id="current-category">No active token</p>
+        <div class="actions">
+            <button class="button success" id="mark-served">Mark served</button>
+            <button class="button warning" id="skip-token">Skip</button>
+            <button class="button danger" id="cancel-token">Cancel</button>
+        </div>
+    </article>
+    <article class="card">
+        <h2>Waiting queue</h2>
+        <div id="waiting-list" class="list"></div>
+    </article>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentToken = null;
+
+async function refreshOperator() {
+    const status = await fetch("/api/status").then((result) => result.json());
+    currentToken = status.current;
+    document.getElementById("current-token").textContent =
+        currentToken ? currentToken.token_label : "--";
+    document.getElementById("current-category").textContent =
+        currentToken ? currentToken.category : "No active token";
+
+    document.getElementById("stats").innerHTML = [
+        ["Waiting", status.daily.waiting],
+        ["Served", status.daily.served],
+        ["Skipped", status.daily.skipped],
+        ["Cancelled", status.daily.cancelled],
+    ].map(([label, value]) =>
+        `<article class="card stat"><span>${label}</span><strong>${value}</strong></article>`
+    ).join("");
+
+    document.getElementById("waiting-list").innerHTML =
+        status.waiting.length
+            ? status.waiting.map((token) =>
+                `<div class="list-row"><strong>${token.token_label}</strong><span>${token.category}</span></div>`
+              ).join("")
+            : '<p class="muted">The queue is empty.</p>';
+}
+
+async function action(url) {
+    const response = await fetch(url, {method: "POST"});
+    const result = await response.json();
+    if (!response.ok) showError(result.error || "Action failed");
+    await refreshOperator();
+}
+
+document.getElementById("call-next").addEventListener("click", () => action("/api/queue/call-next"));
+document.getElementById("mark-served").addEventListener("click", () => {
+    if (currentToken) action(`/api/tokens/${currentToken.id}/served`);
+});
+document.getElementById("skip-token").addEventListener("click", () => {
+    if (currentToken) action(`/api/tokens/${currentToken.id}/skip`);
+});
+document.getElementById("cancel-token").addEventListener("click", () => {
+    if (currentToken) action(`/api/tokens/${currentToken.id}/cancel`);
+});
+
+refreshOperator();
+setInterval(refreshOperator, 5000);
+</script>
+{% endblock %}

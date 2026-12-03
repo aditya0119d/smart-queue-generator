@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Analytics - Smart Queue{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">Daily performance</p><h1>Analytics</h1></div>
+</section>
+<section class="grid stats" id="analytics-stats"></section>
+<section class="grid two-column">
+    <article class="card"><h2>Tokens by category</h2><div id="category-chart"></div></article>
+    <article class="card"><h2>Hourly volume</h2><div id="hourly-chart"></div></article>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadAnalytics() {
+    const data = await fetch("/api/analytics").then((result) => result.json());
+    const daily = data.daily;
+    document.getElementById("analytics-stats").innerHTML = [
+        ["Total", daily.total_tokens],
+        ["Waiting", daily.waiting],
+        ["Served", daily.served],
+        ["Avg. service", `${Math.round(data.average_service_seconds)} sec`],
+    ].map(([label, value]) =>
+        `<article class="card stat"><span>${label}</span><strong>${value}</strong></article>`
+    ).join("");
+
+    document.getElementById("category-chart").innerHTML = data.categories.length
+        ? data.categories.map((item) =>
+            `<div class="bar-row"><span>${item.category}</span><div class="bar"><i style="width:${Math.min(100, item.total_tokens * 10)}%"></i></div><strong>${item.total_tokens}</strong></div>`
+          ).join("")
+        : '<p class="muted">No category data.</p>';
+
+    document.getElementById("hourly-chart").innerHTML = data.hourly.length
+        ? data.hourly.map((item) =>
+            `<div class="bar-row"><span>${String(item.hour).padStart(2, "0")}:00</span><div class="bar"><i style="width:${Math.min(100, item.total_tokens * 10)}%"></i></div><strong>${item.total_tokens}</strong></div>`
+          ).join("")
+        : '<p class="muted">No hourly data.</p>';
+}
+loadAnalytics();
+setInterval(loadAnalytics, 10000);
+</script>
+{% endblock %}
