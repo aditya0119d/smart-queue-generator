@@ -101,14 +101,43 @@ select {
 .now-serving strong { font-size: 110px; }
 .display-row strong { color: var(--blue); font-size: 22px; }
 .display-row small, .list-row small { color: var(--muted); font-size: 12px; }
+.analytics-grid { align-items: start; }
+.chart-card { min-width: 0; }
+.chart-wide { grid-column: 1 / -1; }
+.chart-svg { display: block; width: 100%; height: auto; }
+.chart-label, .chart-value, .chart-axis-label {
+    font-family: Inter, "Segoe UI", sans-serif;
+    fill: var(--text);
+}
+.chart-label { font-size: 13px; }
+.chart-value { font-size: 13px; font-weight: 700; }
+.chart-axis-label { font-size: 11px; fill: var(--muted); }
+.chart-gridline { stroke: var(--border); stroke-dasharray: 4 5; }
+.chart-track { fill: #edf2f7; }
+.chart-bar { fill: var(--blue); }
+.donut-layout {
+    min-height: 230px; display: flex; align-items: center;
+    justify-content: center; gap: 28px; flex-wrap: wrap;
+}
+.donut-visual {
+    width: 180px; height: 180px; flex: 0 0 180px;
+    border-radius: 50%; display: grid; place-items: center;
+}
+.donut-hole {
+    width: 116px; height: 116px; border-radius: 50%;
+    background: var(--paper); display: grid; align-content: center;
+    justify-items: center;
+}
+.donut-hole strong { font-size: 30px; color: var(--navy); }
+.donut-hole span { color: var(--muted); font-size: 13px; }
+.status-legend { display: grid; gap: 12px; min-width: 150px; }
+.legend-row { display: grid; grid-template-columns: 12px 1fr auto; gap: 9px; align-items: center; }
+.legend-swatch { width: 10px; height: 10px; border-radius: 50%; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 14px; border-bottom: 1px solid var(--border); text-align: left; }
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
 .badge { background: #e8eef5; border-radius: 999px; padding: 5px 9px; font-size: 12px; }
-.bar-row { display: grid; grid-template-columns: 110px 1fr 40px; align-items: center; gap: 12px; margin: 16px 0; }
-.bar { height: 12px; border-radius: 999px; background: #edf2f7; overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
 .toast {
     position: fixed; right: 24px; bottom: 24px; padding: 14px 18px;
     border-radius: 10px; background: var(--red); color: white;
@@ -119,6 +148,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
     .topbar nav { display: grid; grid-template-columns: repeat(2, auto); gap: 8px 14px; }
     .container { padding: 24px 16px 48px; }
     .two-column, .stats, .operator-layout, .display-grid { grid-template-columns: 1fr; }
+    .chart-wide { grid-column: auto; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .actions { flex-wrap: wrap; }
     .now-serving strong { font-size: 72px; }

@@ -15,6 +15,7 @@ def get_analytics_snapshot():
                 SELECT
                     COUNT(*) AS total_tokens,
                     COUNT(*) FILTER (WHERE status = 'served') AS served,
+                    COUNT(*) FILTER (WHERE status = 'serving') AS serving,
                     COUNT(*) FILTER (WHERE status = 'waiting') AS waiting,
                     COUNT(*) FILTER (WHERE status = 'skipped') AS skipped,
                     COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled
